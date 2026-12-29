@@ -381,19 +381,18 @@ async function buscarImagen(){
     sugeridas=r.results.map(x=>x.thumbnail||x.url);mostrar();
   }catch(e){}
 }
-// Imagen con IA (Pollinations, acceso anónimo) basada en la frase
+// Imagen con IA (puente de Cloudflare) basada en la frase
 let esIA=false;
 function imagenIA(){
   const w=$("a").value.trim();if(!w)return;
   const idea=`Cute anime style illustration of the word "${w}". Scene: ${$("b").value.trim()||w}. No text, no letters.`;
   pedido++;esIA=true;ns=0;
-  const semilla=Math.floor(Math.random()*1e6),puente=$("purl").value.trim().replace(/\/+$/,"");
-  sugeridas=[puente
-    ?puente+"/?p="+encodeURIComponent(idea)+"&seed="+semilla+"&k="+encodeURIComponent($("pclave").value.trim())
-    :"https://image.pollinations.ai/prompt/"+encodeURIComponent(idea)+"?width=512&height=384&nologo=true&seed="+semilla];
+  const puente=$("purl").value.trim().replace(/\/+$/,"");
+  if(!puente){esIA=false;buscarImagen();return}
+  sugeridas=[puente+"/?p="+encodeURIComponent(idea)+"&seed="+Math.floor(Math.random()*1e6)+"&k="+encodeURIComponent($("pclave").value.trim())];
   mostrar();$("estado").textContent="🎨 Creando imagen con IA… puede tardar unos segundos.";
 }
-$("vista").onload=()=>{if(esIA)$("estado").textContent="Listo. Revisa los campos antes de agregar."};
+$("vista").onload=()=>{$("estado").textContent=esIA?"✨ Imagen creada con IA (Cloudflare).":"📷 Foto de Openverse."};
 $("vista").onerror=()=>{if(esIA&&sugeridas.length){$("estado").textContent="La IA no respondió, busco una foto.";esIA=false;buscarImagen()}};
 $("b").addEventListener("change",imagenIA);
 ["purl","pclave"].forEach(id=>{$(id).value=leer(id,"");$(id).onchange=()=>guardar(id,$(id).value.trim())});
