@@ -113,7 +113,7 @@ body.lava .deco{display:none}
 <input id="c" placeholder="Significado en español" aria-label="Significado en español">
 <input id="d" placeholder="Frase en español" aria-label="Frase en español">
 <div id="previa" hidden><img id="vista" class="foto" style="display:block;margin:1rem auto 0" alt="Imagen sugerida">
-<div class="row"><button id="otra">🔄 Otra imagen</button><button id="sin">✖ Quitar</button><button id="foto">📷 Fotos</button></div></div>
+<div class="row"><button id="otra">🔄 Otra imagen</button><button id="sin">✖ Quitar</button><button id="foto">📷 Fotos</button><button id="ia">✨ IA</button></div></div>
 <label>Usar mi propia imagen<input id="e" type="file" accept="image/*"></label>
 <div class="row"><button id="add">Agregar palabra</button></div>
 </details>
@@ -370,16 +370,25 @@ $("a").onchange=async()=>{
   imagenIA();
 };
 let sugeridas=[],ns=0,pedido=0;
-function mostrar(){$("previa").hidden=!sugeridas.length;if(sugeridas.length)$("vista").src=sugeridas[ns]}
+function mostrar(){
+  $("previa").hidden=!$("a").value.trim();
+  $("vista").style.display=sugeridas.length?"block":"none";
+  if(sugeridas.length)$("vista").src=sugeridas[ns];
+}
 async function buscarImagen(){
-  const w=$("a").value.trim(),mio=++pedido;
-  sugeridas=[];ns=0;mostrar();
+  const w=$("a").value.trim(),mio=++pedido,q=encodeURIComponent(w);
+  esIA=false;sugeridas=[];ns=0;mostrar();
   if(!w)return;
-  try{
-    const r=await pedir("https://api.openverse.org/v1/images/?page_size=12&q="+encodeURIComponent(w));
-    if(mio!==pedido)return;
-    sugeridas=r.results.map(x=>x.thumbnail||x.url);mostrar();
+  $("estado").textContent="🔎 Buscando fotos…";
+  let lista=[];
+  try{lista=(await pedir("https://api.openverse.org/v1/images/?page_size=12&q="+q)).results.map(x=>x.thumbnail||x.url)}catch(e){}
+  if(!lista.length)try{
+    const r=await pedir("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=500&gsrsearch="+q+"%20filetype:bitmap");
+    lista=Object.values(r.query.pages).map(x=>x.imageinfo[0].thumburl);
   }catch(e){}
+  if(mio!==pedido)return;
+  sugeridas=lista;mostrar();
+  if(!lista.length)$("estado").textContent="No encontré fotos. Prueba con ✨ IA o usa tu propia imagen.";
 }
 // Imagen con IA (puente de Cloudflare) basada en la frase
 let esIA=false;
@@ -393,11 +402,16 @@ function imagenIA(){
   mostrar();$("estado").textContent="🎨 Creando imagen con IA… puede tardar unos segundos.";
 }
 $("vista").onload=()=>{$("estado").textContent=esIA?"✨ Imagen creada con IA (Cloudflare).":"📷 Foto de Openverse."};
-$("vista").onerror=()=>{if(esIA&&sugeridas.length){$("estado").textContent="La IA no respondió, busco una foto.";esIA=false;buscarImagen()}};
+$("vista").onerror=()=>{
+  if(!sugeridas.length)return;
+  if(esIA){buscarImagen();return}
+  sugeridas.splice(ns,1);ns=sugeridas.length?ns%sugeridas.length:0;mostrar();
+};
 $("b").addEventListener("change",imagenIA);
 ["purl","pclave"].forEach(id=>{$(id).value=leer(id,"");$(id).onchange=()=>guardar(id,$(id).value.trim())});
 $("foto").onclick=()=>{esIA=false;buscarImagen()};
-$("otra").onclick=()=>{if(esIA){imagenIA();return}ns=(ns+1)%sugeridas.length;mostrar()};
+$("otra").onclick=()=>{if(esIA){imagenIA();return}if(!sugeridas.length){buscarImagen();return}ns=(ns+1)%sugeridas.length;mostrar()};
+$("ia").onclick=()=>imagenIA();
 $("sin").onclick=()=>{sugeridas=[];mostrar()};
 // Guarda una copia pequeña; si el sitio no lo permite, guarda el enlace
 async function usarSugerida(w,url){
@@ -412,6 +426,7 @@ $("add").onclick=()=>{
   const archivo=$("e").files[0],sugerida=sugeridas[ns];
   pedido++;sugeridas=[];mostrar();
   ["a","b","c","d","e"].forEach(i=>$(i).value="");
+  mostrar();
   if(modo==="normal"&&!actual)siguiente();else ver(false);
   if(archivo)guardarFoto(n[0],archivo);else if(sugerida)usarSugerida(n[0],sugerida);
 };
