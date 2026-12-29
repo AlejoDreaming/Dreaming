@@ -112,7 +112,9 @@ body.lava .deco{display:none}
 <input id="b" placeholder="Frase en inglés" aria-label="Frase en inglés">
 <input id="c" placeholder="Significado en español" aria-label="Significado en español">
 <input id="d" placeholder="Frase en español" aria-label="Frase en español">
-<label>Imagen (opcional)<input id="e" type="file" accept="image/*"></label>
+<div id="previa" hidden><img id="vista" class="foto" style="display:block;margin:1rem auto 0" alt="Imagen sugerida">
+<div class="row"><button id="otra">🔄 Otra imagen</button><button id="sin">✖ Quitar</button></div></div>
+<label>Usar mi propia imagen<input id="e" type="file" accept="image/*"></label>
 <div class="row"><button id="add">Agregar palabra</button></div>
 </details>
 <details><summary>Copia de seguridad</summary>
@@ -363,15 +365,36 @@ $("a").onchange=async()=>{
   }
   $("estado").textContent=frase&&fraseEs&&sig.status==="fulfilled"?"Listo. Revisa los campos antes de agregar.":"No pude rellenar todo. Completa lo que falte a mano.";
 };
+let sugeridas=[],ns=0,pedido=0;
+function mostrar(){$("previa").hidden=!sugeridas.length;if(sugeridas.length)$("vista").src=sugeridas[ns]}
+async function buscarImagen(){
+  const w=$("a").value.trim(),mio=++pedido;
+  sugeridas=[];ns=0;mostrar();
+  if(!w)return;
+  try{
+    const r=await pedir("https://api.openverse.org/v1/images/?page_size=12&q="+encodeURIComponent(w));
+    if(mio!==pedido)return;
+    sugeridas=r.results.map(x=>x.thumbnail||x.url);mostrar();
+  }catch(e){}
+}
+$("a").addEventListener("change",buscarImagen);
+$("otra").onclick=()=>{ns=(ns+1)%sugeridas.length;mostrar()};
+$("sin").onclick=()=>{sugeridas=[];mostrar()};
+// Guarda una copia pequeña; si el sitio no lo permite, guarda el enlace
+async function usarSugerida(w,url){
+  fotos[w]=url;guardar("fotos",fotos);ver(false);
+  try{const r=await fetch(url);if(r.ok)guardarFoto(w,await r.blob())}catch(e){}
+}
 $("add").onclick=()=>{
   const n=["a","b","c","d"].map(i=>$(i).value.trim());
   if(!n[0]||!n[2]){$("info").textContent="Escribe al menos la palabra y su significado.";return}
   if(todas().some(p=>p[0].toLowerCase()===n[0].toLowerCase())){$("info").textContent="Esa palabra ya está en tu mazo.";return}
   mias.push(n);guardar("mias",mias);
-  const archivo=$("e").files[0];
+  const archivo=$("e").files[0],sugerida=sugeridas[ns];
+  pedido++;sugeridas=[];mostrar();
   ["a","b","c","d","e"].forEach(i=>$(i).value="");
   if(modo==="normal"&&!actual)siguiente();else ver(false);
-  if(archivo)guardarFoto(n[0],archivo);
+  if(archivo)guardarFoto(n[0],archivo);else if(sugerida)usarSugerida(n[0],sugerida);
 };
 $("inv").onchange=()=>ver(false);
 $("exportar").onclick=()=>{
