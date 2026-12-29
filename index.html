@@ -113,7 +113,7 @@ body.lava .deco{display:none}
 <input id="c" placeholder="Significado en español" aria-label="Significado en español">
 <input id="d" placeholder="Frase en español" aria-label="Frase en español">
 <div id="previa" hidden><img id="vista" class="foto" style="display:block;margin:1rem auto 0" alt="Imagen sugerida">
-<div class="row"><button id="otra">🔄 Otra imagen</button><button id="sin">✖ Quitar</button></div></div>
+<div class="row"><button id="otra">🔄 Otra imagen</button><button id="sin">✖ Quitar</button><button id="foto">📷 Fotos</button></div></div>
 <label>Usar mi propia imagen<input id="e" type="file" accept="image/*"></label>
 <div class="row"><button id="add">Agregar palabra</button></div>
 </details>
@@ -364,6 +364,7 @@ $("a").onchange=async()=>{
     poner("b",frase);if(fraseEs)poner("d",fraseEs);
   }
   $("estado").textContent=frase&&fraseEs&&sig.status==="fulfilled"?"Listo. Revisa los campos antes de agregar.":"No pude rellenar todo. Completa lo que falte a mano.";
+  imagenIA();
 };
 let sugeridas=[],ns=0,pedido=0;
 function mostrar(){$("previa").hidden=!sugeridas.length;if(sugeridas.length)$("vista").src=sugeridas[ns]}
@@ -377,8 +378,20 @@ async function buscarImagen(){
     sugeridas=r.results.map(x=>x.thumbnail||x.url);mostrar();
   }catch(e){}
 }
-$("a").addEventListener("change",buscarImagen);
-$("otra").onclick=()=>{ns=(ns+1)%sugeridas.length;mostrar()};
+// Imagen con IA (Pollinations, acceso anónimo) basada en la frase
+let esIA=false;
+function imagenIA(){
+  const w=$("a").value.trim();if(!w)return;
+  const idea=`Cute anime style illustration of the word "${w}". Scene: ${$("b").value.trim()||w}. No text, no letters.`;
+  pedido++;esIA=true;ns=0;
+  sugeridas=["https://image.pollinations.ai/prompt/"+encodeURIComponent(idea)+"?width=512&height=384&nologo=true&seed="+Math.floor(Math.random()*1e6)];
+  mostrar();$("estado").textContent="🎨 Creando imagen con IA… puede tardar unos segundos.";
+}
+$("vista").onload=()=>{if(esIA)$("estado").textContent="Listo. Revisa los campos antes de agregar."};
+$("vista").onerror=()=>{if(esIA&&sugeridas.length){$("estado").textContent="La IA no respondió, busco una foto.";esIA=false;buscarImagen()}};
+$("b").addEventListener("change",imagenIA);
+$("foto").onclick=()=>{esIA=false;buscarImagen()};
+$("otra").onclick=()=>{if(esIA){imagenIA();return}ns=(ns+1)%sugeridas.length;mostrar()};
 $("sin").onclick=()=>{sugeridas=[];mostrar()};
 // Guarda una copia pequeña; si el sitio no lo permite, guarda el enlace
 async function usarSugerida(w,url){
