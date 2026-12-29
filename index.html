@@ -117,6 +117,9 @@ body.lava .deco{display:none}
 <label>Usar mi propia imagen<input id="e" type="file" accept="image/*"></label>
 <div class="row"><button id="add">Agregar palabra</button></div>
 </details>
+<details><summary>Imágenes con IA</summary>
+<input id="purl" placeholder="Dirección de tu puente (https://…workers.dev)" aria-label="Dirección del puente">
+<input id="pclave" type="password" placeholder="Tu clave" aria-label="Clave del puente"></details>
 <details><summary>Copia de seguridad</summary>
 <div class="row"><button id="exportar">💾 Guardar copia</button></div>
 <label>Restaurar una copia<input id="importar" type="file" accept=".json"></label></details>
@@ -384,12 +387,16 @@ function imagenIA(){
   const w=$("a").value.trim();if(!w)return;
   const idea=`Cute anime style illustration of the word "${w}". Scene: ${$("b").value.trim()||w}. No text, no letters.`;
   pedido++;esIA=true;ns=0;
-  sugeridas=["https://image.pollinations.ai/prompt/"+encodeURIComponent(idea)+"?width=512&height=384&nologo=true&seed="+Math.floor(Math.random()*1e6)];
+  const semilla=Math.floor(Math.random()*1e6),puente=$("purl").value.trim().replace(/\/+$/,"");
+  sugeridas=[puente
+    ?puente+"/?p="+encodeURIComponent(idea)+"&seed="+semilla+"&k="+encodeURIComponent($("pclave").value.trim())
+    :"https://image.pollinations.ai/prompt/"+encodeURIComponent(idea)+"?width=512&height=384&nologo=true&seed="+semilla];
   mostrar();$("estado").textContent="🎨 Creando imagen con IA… puede tardar unos segundos.";
 }
 $("vista").onload=()=>{if(esIA)$("estado").textContent="Listo. Revisa los campos antes de agregar."};
 $("vista").onerror=()=>{if(esIA&&sugeridas.length){$("estado").textContent="La IA no respondió, busco una foto.";esIA=false;buscarImagen()}};
 $("b").addEventListener("change",imagenIA);
+["purl","pclave"].forEach(id=>{$(id).value=leer(id,"");$(id).onchange=()=>guardar(id,$(id).value.trim())});
 $("foto").onclick=()=>{esIA=false;buscarImagen()};
 $("otra").onclick=()=>{if(esIA){imagenIA();return}ns=(ns+1)%sugeridas.length;mostrar()};
 $("sin").onclick=()=>{sugeridas=[];mostrar()};
