@@ -78,19 +78,32 @@ body.lava #lava{display:block}
 body.lava .deco{display:none}
 @media(max-width:52rem){#lava{opacity:.3}}
 #fondo{position:fixed;left:.75rem;bottom:calc(env(safe-area-inset-bottom,0px) + .75rem);z-index:15;flex:none;font-size:.8rem;padding:.35rem .7rem;background:var(--card);color:var(--ink);border-width:2px;box-shadow:none;opacity:.85}
+#musica{width:15.5rem;max-height:90vh;text-align:center}
+#video{display:none;border-radius:12px;overflow:hidden}
+#video.activo{display:block}
+#video iframe{margin:0;height:210px;min-height:200px}
+#musica #tema{font-weight:500}
+#musica input[type=range]{width:100%;margin:0;padding:0;border:0;background:transparent;accent-color:#38e1d6}
+#tiempo{font-size:.75rem;color:var(--mut);margin:.1rem 0 .4rem}
+.mandos{display:flex;justify-content:space-between;align-items:center}
+#musica .mandos button{flex:none;width:2.4rem;height:2.4rem;padding:0;border:0;border-radius:50%;box-shadow:none;background:transparent;color:var(--ink);font-size:.9rem}
+#musica .mandos button:hover{background:#5b3fd155}
+#musica .mandos #play{width:3rem;height:3rem;background:#5b3fd1;color:#fff;font-size:1.1rem}
+.volumen{display:flex;align-items:center;gap:.5rem;margin-top:.5rem}
+#cambiar{margin-top:.6rem;font-size:.8rem;color:var(--mut)}
 </style>
 </head>
 <body>
 <div class="deco izq" aria-hidden="true"><i class="" style="left:18%;top:12%;--t:26px;--c:#38e1d6;animation-delay:-0s"></i><i class="mas" style="left:55%;top:24%;--t:18px;--c:#8f74ff;animation-delay:-1s"></i><i class="o" style="left:30%;top:42%;--t:44px;--c:#8f74ff;animation-delay:-2s"></i><i class="" style="left:68%;top:55%;--t:14px;--c:#38e1d6;animation-delay:-3s"></i><i class="mas" style="left:14%;top:68%;--t:22px;--c:#38e1d6;animation-delay:-4s"></i><i class="" style="left:48%;top:82%;--t:32px;--c:#8f74ff;animation-delay:-5s"></i><i class="o" style="left:72%;top:9%;--t:12px;--c:#38e1d6;animation-delay:-6s"></i></div>
 <div class="deco der" aria-hidden="true"><i class="" style="left:18%;top:12%;--t:26px;--c:#38e1d6;animation-delay:-0s"></i><i class="mas" style="left:55%;top:24%;--t:18px;--c:#8f74ff;animation-delay:-1s"></i><i class="o" style="left:30%;top:42%;--t:44px;--c:#8f74ff;animation-delay:-2s"></i><i class="" style="left:68%;top:55%;--t:14px;--c:#38e1d6;animation-delay:-3s"></i><i class="mas" style="left:14%;top:68%;--t:22px;--c:#38e1d6;animation-delay:-4s"></i><i class="" style="left:48%;top:82%;--t:32px;--c:#8f74ff;animation-delay:-5s"></i><i class="o" style="left:72%;top:9%;--t:12px;--c:#38e1d6;animation-delay:-6s"></i></div>
 <details id="musica"><summary>🎵 Música</summary>
-<p id="tema">Elige tus canciones</p>
-<div class="row"><button id="ant" aria-label="Anterior">⏮</button><button id="play" aria-label="Reproducir o pausar">▶</button><button id="sig" aria-label="Siguiente">⏭</button></div>
-<input id="vol" type="range" min="0" max="1" step="0.01" value="0.3" aria-label="Volumen">
-<label>Playlist de YouTube Music<input id="enlace" placeholder="Pega el enlace"></label>
-<div class="row"><button id="yt">Poner playlist</button></div>
-<div id="video"></div>
-<label>Cargar mi playlist<input id="pistas" type="file" accept="audio/*" multiple></label>
+<div id="video"><div id="yp"></div></div>
+<p id="tema">Pega tu playlist</p>
+<input id="pos" type="range" min="0" max="100" value="0" aria-label="Posición de la canción">
+<p id="tiempo">0:00 / 0:00</p>
+<div class="mandos"><button id="ant" aria-label="Canción anterior">⏮</button><button id="atras" aria-label="Retroceder 10 segundos">−10</button><button id="play" aria-label="Reproducir o pausar">▶</button><button id="adel" aria-label="Avanzar 10 segundos">+10</button><button id="sig" aria-label="Canción siguiente">⏭</button></div>
+<div class="volumen">🔉<input id="vol" type="range" min="0" max="100" value="30" aria-label="Volumen"></div>
+<details id="cambiar"><summary>Cambiar playlist</summary><input id="enlace" placeholder="Enlace de YouTube Music"><div class="row"><button id="yt">Poner</button></div></details>
 </details>
 <button id="borrar" hidden></button>
 <div id="lava" aria-hidden="true"><i style="left:2%;--t:9rem;--d:26s;--c:#7b4dff;animation-delay:-0s"></i><i style="left:8%;--t:5rem;--d:19s;--c:#38e1d6;animation-delay:-7s"></i><i style="left:14%;--t:7rem;--d:31s;--c:#c04ddb;animation-delay:-14s"></i><i style="left:5%;--t:4rem;--d:23s;--c:#7b4dff;animation-delay:-21s"></i><i style="left:20%;--t:3rem;--d:17s;--c:#38e1d6;animation-delay:-11s"></i><i style="left:76%;--t:4rem;--d:21s;--c:#c04ddb;animation-delay:-14s"></i><i style="left:82%;--t:8rem;--d:28s;--c:#38e1d6;animation-delay:-14s"></i><i style="left:89%;--t:6rem;--d:18s;--c:#7b4dff;animation-delay:-13s"></i><i style="left:93%;--t:10rem;--d:34s;--c:#c04ddb;animation-delay:-22s"></i><i style="left:85%;--t:3rem;--d:15s;--c:#7b4dff;animation-delay:-3s"></i><b></b><b></b></div>
@@ -451,43 +464,52 @@ antes=diario().hechas;siguiente();
 function ponerFondo(lava){document.body.classList.toggle("lava",lava);$("fondo").textContent=lava?"🔷 Figuras":"🫧 Lava";guardar("lava",lava)}
 ponerFondo(leer("lava",false));
 $("fondo").onclick=()=>ponerFondo(!document.body.classList.contains("lava"));
-// Reproductor: las canciones quedan guardadas en el navegador (IndexedDB)
-const rep=new Audio();let lista=[],nt=0;
-rep.volume=+leer("vol",.3);$("vol").value=rep.volume;
-function cargar(i,tocar){
-  if(!lista.length)return;
-  nt=(i+lista.length)%lista.length;
-  URL.revokeObjectURL(rep.src);rep.src=URL.createObjectURL(lista[nt]);
-  $("tema").textContent=lista[nt].name.replace(/\.[^.]+$/,"");
-  if(tocar)rep.play().catch(()=>{$("tema").textContent="No pude reproducir esa canción."});
+// Reproductor de YouTube Music con controles propios
+let yp=null,listo=false,arrastrando=false;
+const reloj=x=>Math.floor(x/60)+":"+String(Math.floor(x%60)).padStart(2,"0");
+$("vol").value=leer("volyt",30);
+const idLista=()=>($("enlace").value.match(/[?&]list=([\w-]+)/)||[])[1];
+function cargarApi(fn){
+  if(window.YT&&YT.Player){fn();return}
+  window.onYouTubeIframeAPIReady=fn;
+  if(!$("apiyt")){const s=document.createElement("script");s.id="apiyt";s.src="https://www.youtube.com/iframe_api";s.onerror=()=>{s.remove();$("tema").textContent="No pude conectar con YouTube."};document.head.append(s)}
 }
-function base_musica(fn){
-  try{const r=indexedDB.open("musica",1);r.onupgradeneeded=()=>r.result.createObjectStore("m");
-  r.onsuccess=()=>fn(r.result.transaction("m","readwrite").objectStore("m"))}catch(e){}
-}
-base_musica(st=>{const q=st.get("lista");q.onsuccess=()=>{if(q.result&&!lista.length){lista=q.result;cargar(0)}}});
-$("pistas").onchange=()=>{const f=[...$("pistas").files];if(!f.length)return;lista=f;base_musica(st=>st.put(f,"lista"));cargar(0,true)};
-$("play").onclick=()=>{if(!lista.length){$("pistas").click();return}rep.paused?rep.play():rep.pause()};
-rep.onplay=()=>$("play").textContent="⏸";rep.onpause=()=>$("play").textContent="▶";
-rep.onended=()=>cargar(nt+1,true);
-$("ant").onclick=()=>cargar(nt-1,true);$("sig").onclick=()=>cargar(nt+1,true);
-const enviarVol=()=>{const f=document.querySelector("#video iframe");if(f)f.contentWindow.postMessage(JSON.stringify({event:"command",func:"setVolume",args:[Math.round(rep.volume*100)]}),"*")};
-$("vol").oninput=()=>{rep.volume=+$("vol").value;guardar("vol",rep.volume);enviarVol()};
-$("enlace").value=leer("enlace","");
-$("yt").onclick=()=>{
-  const m=$("enlace").value.match(/[?&]list=([\w-]+)/);
-  if(!m){$("tema").textContent="Pega el enlace de una playlist (debe incluir list=).";return}
-  guardar("enlace",$("enlace").value);rep.pause();
-  // YouTube bloquea el reproductor en archivos locales (error 153)
+function ponerLista(tocar){
+  const id=idLista();
+  if(!id){$("tema").textContent="Pega el enlace de una playlist (debe incluir list=).";return}
+  guardar("enlace",$("enlace").value);$("cambiar").open=false;
   if(!location.protocol.startsWith("http")){
-    window.open("https://music.youtube.com/playlist?list="+m[1],"musica","width=420,height=640");
-    $("tema").textContent="Abrí tu playlist en una ventana aparte.";return;
+    if(tocar)window.open("https://music.youtube.com/playlist?list="+id,"musica","width=420,height=640");
+    $("tema").textContent="El reproductor funciona en tu página publicada.";return;
   }
-  const f=document.createElement("iframe");f.title="Playlist de YouTube";f.allow="autoplay; encrypted-media";
-  f.referrerPolicy="strict-origin-when-cross-origin";f.onload=enviarVol;
-  f.src="https://www.youtube.com/embed/videoseries?enablejsapi=1&list="+m[1];
-  $("video").textContent="";$("video").append(f);$("tema").textContent="Playlist de YouTube";
-};
+  cargarApi(()=>{
+    if(yp){if(listo)yp[tocar?"loadPlaylist":"cuePlaylist"]({listType:"playlist",list:id});return}
+    $("video").classList.add("activo");
+    yp=new YT.Player("yp",{width:"100%",height:"210",playerVars:{listType:"playlist",list:id,controls:0,rel:0,playsinline:1},events:{
+      onReady:()=>{listo=true;yp.setVolume(+$("vol").value);if(tocar)yp.playVideo()},
+      onStateChange:e=>{$("play").textContent=e.data===1?"⏸":"▶";const t=yp.getVideoData().title;if(t)$("tema").textContent=t},
+      onError:()=>{$("tema").textContent="Esta canción no se puede reproducir aquí. Toca ⏭."}
+    }});
+  });
+}
+const con=fn=>()=>{if(listo)fn();else if(!yp)$("cambiar").open=true};
+$("play").onclick=con(()=>yp.getPlayerState()===1?yp.pauseVideo():yp.playVideo());
+$("ant").onclick=con(()=>yp.previousVideo());
+$("sig").onclick=con(()=>yp.nextVideo());
+$("atras").onclick=con(()=>yp.seekTo(Math.max(0,yp.getCurrentTime()-10),true));
+$("adel").onclick=con(()=>yp.seekTo(yp.getCurrentTime()+10,true));
+$("pos").oninput=()=>arrastrando=true;
+$("pos").onchange=()=>{if(listo)yp.seekTo(yp.getDuration()*$("pos").value/100,true);arrastrando=false};
+$("vol").oninput=()=>{guardar("volyt",+$("vol").value);if(listo)yp.setVolume(+$("vol").value)};
+setInterval(()=>{
+  if(!listo)return;
+  const t=yp.getCurrentTime()||0,d=yp.getDuration()||0;
+  $("tiempo").textContent=reloj(t)+" / "+reloj(d);
+  if(!arrastrando)$("pos").value=d?t/d*100:0;
+},500);
+$("yt").onclick=()=>ponerLista(true);
+$("enlace").value=leer("enlace","");
+if(idLista())ponerLista(false);else $("cambiar").open=true;
 </script>
 </body>
 </html>
