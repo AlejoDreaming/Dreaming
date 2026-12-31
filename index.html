@@ -91,6 +91,9 @@ body.lava .deco{display:none}
 #musica .mandos #play{width:3rem;height:3rem;background:#5b3fd1;color:#fff;font-size:1.1rem}
 .volumen{display:flex;align-items:center;gap:.5rem;margin-top:.5rem}
 #cambiar{margin-top:.6rem;font-size:.8rem;color:var(--mut)}
+#sentidos{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+#sentidos button{flex:1 1 45%;font-size:.95rem;padding:.5rem;background:var(--card);color:var(--ink)}
+#sentidos .elegido{background:#5b3fd1;color:#fff}
 </style>
 </head>
 <body>
@@ -122,6 +125,8 @@ body.lava .deco{display:none}
 <summary>Agregar una palabra</summary>
 <input id="a" placeholder="Palabra en inglés" aria-label="Palabra en inglés">
 <p id="estado" class="f" role="status">Escribe la palabra y presiona Enter o Tab para rellenar lo demás.</p>
+<input id="ctx" placeholder="¿Dónde la viste? Frase o tema (opcional)" aria-label="Contexto">
+<div id="sentidos"></div>
 <input id="b" placeholder="Frase en inglés" aria-label="Frase en inglés">
 <input id="c" placeholder="Significado en español" aria-label="Significado en español">
 <input id="d" placeholder="Frase en español" aria-label="Frase en español">
@@ -284,6 +289,7 @@ function ver(volteada){
     else{const r=el("div","back","");r.append(el("p","w",w),el("p","f",f),au);c.append(r)}
   }
   if(!volteada){boton("Mostrar respuesta","",()=>ver(true));return}
+  if(actual[4])c.append(el("p","f","También: "+actual[4]));
   if(!inv){const r=el("div","back","");r.append(el("p","w",sig),el("p","f",t));c.append(r)}
   [["Otra vez","no"],["Difícil",""],["Bien","si"],["Fácil",""]].forEach(([n,cls],i)=>{
     boton(n,cls,()=>cambiar(()=>responder(i+1)));
@@ -407,7 +413,7 @@ async function buscarImagen(){
 let esIA=false;
 function imagenIA(){
   const w=$("a").value.trim();if(!w)return;
-  const idea=`Cute anime style illustration of the word "${w}". Scene: ${$("b").value.trim()||w}. No text, no letters.`;
+  const idea=`Cute anime style illustration. Scene: ${$("b").value.trim()||w}. Absolutely no text, words, letters or captions.`;
   pedido++;esIA=true;ns=0;
   const puente=$("purl").value.trim().replace(/\/+$/,"");
   if(!puente){esIA=false;buscarImagen();return}
@@ -431,10 +437,36 @@ async function usarSugerida(w,url){
   fotos[w]=url;guardar("fotos",fotos);ver(false);
   try{const r=await fetch(url);if(r.ok)guardarFoto(w,await r.blob())}catch(e){}
 }
+// Significados y frases con IA (puente de Cloudflare); el diccionario queda de respaldo
+const porDiccionario=$("a").onchange;
+let sentidos=[],turno=0;
+function elegir(i){
+  const x=sentidos[i];
+  [["b",x.frase],["c",x.significado],["d",x.traduccion]].forEach(([id,v])=>{$(id).value=v||"";auto[id]=$(id).value});
+  [...$("sentidos").children].forEach((e,n)=>e.classList.toggle("elegido",n===i));
+  imagenIA();
+}
+$("a").onchange=$("ctx").onchange=async()=>{
+  const w=$("a").value.trim(),puente=$("purl").value.trim().replace(/\/+$/,""),mio=++turno;
+  sentidos=[];$("sentidos").textContent="";
+  if(!puente){porDiccionario();return}
+  if(!w)return;
+  $("estado").textContent="🧠 Pensando en los significados…";
+  try{
+    const r=await pedir(puente+"/?m=texto&w="+encodeURIComponent(w)+"&c="+encodeURIComponent($("ctx").value.trim())+"&k="+encodeURIComponent($("pclave").value.trim()));
+    if(mio!==turno)return;
+    sentidos=r.sentidos.filter(x=>x.frase&&x.significado).slice(0,4);
+    if(!sentidos.length)throw 0;
+  }catch(e){if(mio===turno)porDiccionario();return}
+  sentidos.forEach((x,i)=>{const b=el("button","sentido",x.significado);b.append(el("small","",x.uso||""));b.onclick=()=>elegir(i);$("sentidos").append(b)});
+  elegir(0);
+};
 $("add").onclick=()=>{
   const n=["a","b","c","d"].map(i=>$(i).value.trim());
   if(!n[0]||!n[2]){$("info").textContent="Escribe al menos la palabra y su significado.";return}
   if(todas().some(p=>p[0].toLowerCase()===n[0].toLowerCase())){$("info").textContent="Esa palabra ya está en tu mazo.";return}
+  n[4]=sentidos.filter(x=>x.significado!==n[2]).map(x=>x.significado).join(", ");
+  turno++;sentidos=[];$("sentidos").textContent="";$("ctx").value="";
   mias.push(n);guardar("mias",mias);
   const archivo=$("e").files[0],sugerida=sugeridas[ns];
   pedido++;sugeridas=[];mostrar();
