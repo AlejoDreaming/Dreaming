@@ -380,25 +380,27 @@ function sonar(){
   [659,880,1319].forEach((hz,i)=>{
     const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.09;
     o.type="triangle";o.frequency.value=hz;
-    g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.05,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.35);
+    g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,.025*volFx()/50),t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.35);
     o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.4);
   });
 }
 // Brisa suave al pasar el cursor; el navegador la permite después del primer clic
 let ultimo=null;
+const volFx=()=>+leer("volfx",50);
 function tono(desde,hasta,d,vol,ataque){
-  if(!audio)return;
+  if(!audio||!volFx())return;
+  vol=Math.max(.0002,vol*volFx()/50);
   const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
   o.type="sine";o.frequency.setValueAtTime(desde,t);o.frequency.exponentialRampToValueAtTime(hasta,t+d);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+ataque);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d+.02);
 }
-const brisa=()=>{if(audio&&audio.state==="running")tono(440,523,.3,.025,.1)};
+const brisa=()=>{};
 addEventListener("click",e=>{
   if(!e.target.closest||!e.target.closest("button,summary"))return;
   const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
   audio=audio||new A();audio.resume();
-  tono(900,420,.07,.07,.004);
+  tono(392,392,.22,.03,.008);tono(784,784,.09,.006,.004);
 },true);
 addEventListener("pointerdown",()=>{const A=window.AudioContext||window.webkitAudioContext;if(A){audio=audio||new A();audio.resume()}});
 addEventListener("pointerover",e=>{
@@ -831,7 +833,7 @@ addEventListener("pointerdown",despertar,true);addEventListener("keydown",desper
 // Campanita suave para el menú y las pestañas
 function campana(){
   if(!audio||audio.state!=="running")return;
-  tono(660,660,.22,.03,.012);setTimeout(()=>tono(990,990,.3,.022,.012),60);
+  tono(523,523,.28,.012,.03);
 }
 let sobre=null;
 addEventListener("pointerover",e=>{
@@ -861,6 +863,12 @@ grupos.forEach(([id,icono,nombre,cosas])=>{
   barra.append(b);document.querySelector("main").append(p);
 });
 [$("a").closest("details"),$("traductor")].forEach(d=>{d.open=true;d.classList.add("fijo")});
+
+// Control del volumen de los efectos (0 los apaga)
+const ctl=el("label","","Volumen de los efectos"),rango=document.createElement("input");
+rango.type="range";rango.min=0;rango.max=100;rango.value=volFx();rango.style.cssText="padding:0;border:0;background:transparent";
+rango.oninput=()=>guardar("volfx",+rango.value);rango.onchange=()=>tono(392,392,.22,.03,.008);
+ctl.append(rango);paneles.ajustes.p.prepend(ctl);
 </script>
 </body>
 </html>
