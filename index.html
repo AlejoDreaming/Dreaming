@@ -137,6 +137,10 @@ body.en-menu #menu>:nth-child(n+6){animation-delay:.1s}
 #menu div.portada::before{filter:grayscale(.5)}
 #refondo{grid-column:1/-1;justify-self:center;flex:none;font-size:.8rem;padding:.4rem .8rem}
 @media(max-width:40rem){#menu{grid-template-columns:1fr}}
+.opcion{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:.9rem;margin-top:.9rem;text-align:center}
+.opcion p{margin:.2rem 0}
+.opcion .en{font-size:1.4rem;font-weight:700}
+.opcion .f{font-size:.95rem}
 </style>
 </head>
 <body>
@@ -178,6 +182,10 @@ body.en-menu #menu>:nth-child(n+6){animation-delay:.1s}
 <div class="row" id="btns"></div>
 <label><input id="inv" type="checkbox" style="display:inline;width:auto;margin-right:.5rem">Modo inverso (español → inglés)</label>
 <label>Voz en inglés<select id="voz"></select></label>
+<details id="traductor"><summary>💬 ¿Cómo se dice…?</summary>
+<input id="tes" placeholder="Escribe en español: Te lo buscaste" aria-label="Frase en español">
+<div class="row"><button id="traducir">Traducir</button></div>
+<div id="opciones" role="status"></div></details>
 <details>
 <summary>Agregar una palabra</summary>
 <input id="a" placeholder="Palabra en inglés" aria-label="Palabra en inglés">
@@ -765,6 +773,41 @@ async function iniciarNube(){
   document.addEventListener("visibilitychange",()=>sincronizar());
 }
 iniciarNube();
+
+// ¿Cómo se dice…? Dos opciones naturales con la IA del puente
+async function comoSeDice(){
+  const es=$("tes").value.trim(),caja=$("opciones"),puente=$("purl").value.trim().replace(/\/+$/,"");
+  if(!es)return;
+  caja.textContent="🧠 Pensando…";
+  let ops=[];
+  try{
+    if(puente)ops=(await pedir(puente+"/?m=trad&t="+encodeURIComponent(es)+"&k="+encodeURIComponent($("pclave").value.trim()))).opciones.slice(0,2);
+  }catch(e){}
+  if(!ops.length)try{
+    const r=await pedir("https://api.mymemory.translated.net/get?langpair=es|en&q="+encodeURIComponent(es));
+    ops=[{en:r.responseData.translatedText,cuando:"Traducción básica, sin IA: puede ser literal."}];
+  }catch(e){}
+  if($("tes").value.trim()!==es)return;
+  caja.textContent=ops.length?"":"No pude traducir. Intenta otra vez.";
+  ops.forEach(o=>{
+    const d=el("div","opcion",""),fila=el("div","row","");
+    d.append(el("p","en",o.en),el("p","f",o.cuando||""));
+    if(o.ejemplo)d.append(el("p","f","Ej: "+o.ejemplo));
+    const oir=el("button","","🔊 Oír"),guardarla=el("button","si","➕ A mi mazo");
+    oir.onclick=()=>decir(o.en);
+    guardarla.onclick=()=>{
+      if(!todas().some(p=>p[0].toLowerCase()===o.en.toLowerCase())){
+        mias.push([o.en,o.ejemplo||"",es,o.ejemploEs||""]);guardar("mias",mias);
+        guardar("creadas",{...leer("creadas",{}),[o.en]:Date.now()});
+        if(modo==="normal"&&!actual)siguiente();else ver(false);
+      }
+      guardarla.textContent="✅ Guardada";
+    };
+    fila.append(oir,guardarla);d.append(fila);caja.append(d);
+  });
+}
+$("traducir").onclick=comoSeDice;
+$("tes").onkeydown=e=>{if(e.key==="Enter")comoSeDice()};
 </script>
 </body>
 </html>
