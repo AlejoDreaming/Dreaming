@@ -164,6 +164,8 @@ body.en-menu #menu>:nth-child(n+6){animation-delay:.1s}
 <div class="portada" id="p-inmersion" style="--c:#ffd166" data-idea="A cozy dark cinema room with a glowing screen, purple and gold light"><span>🎬</span><b>INMER<em>SIÓN</em></b><small>PRÓXIMAMENTE</small></div>
 <div class="portada" id="p-voz" style="--c:#9d7bff" data-idea="A studio microphone with glowing sound waves, purple and teal light"><span>🎙️</span><b>PRONUN<em>CIACIÓN</em></b><small>PRÓXIMAMENTE</small></div>
 <button id="refondo">🔄 Cambiar fondos</button>
+<button id="bajar" style="grid-column:1/-1;justify-self:center;flex:none;font-size:.8rem;padding:.4rem .8rem">⬇️ Descargar fondos</button>
+<div id="cuenta" style="grid-column:1/-1"><button id="google" style="padding:.6rem 1.2rem">Continuar con Google</button><p id="nube" class="f" role="status"></p></div>
 </nav>
 <a id="volver-menu" href="#">☰ Menú</a>
 <div id="intro" aria-hidden="true"><i></i><i></i><div><img alt=""><b></b><span></span><em>Iniciando…</em></div></div>
@@ -221,6 +223,7 @@ if(!s){s=migrar(srs);guardar("srs2",s)}
 let borradas=leer("borradas",[]);
 const todas=()=>[...base.filter(p=>!borradas.includes(p[0])),...mias];
 function borrar(w){
+  guardar("quitadas",{...leer("quitadas",{}),[w]:Date.now()});
   const i=mias.findIndex(p=>p[0]===w);
   if(i>=0)mias.splice(i,1);else borradas.push(w);
   delete s[w];delete fotos[w];pila=pila.filter(p=>p[0]!==w);
@@ -278,7 +281,7 @@ function responder(n){
   else{
     const c=s[w],d=diario();
     if(!c)d.nuevas++;else if(c.t==="rev")d.repasos++;
-    s[w]=calcular(c,n);
+    s[w]=calcular(c,n);s[w].m=Date.now();
     if(s[w].t==="rev")d.hechas++;
     guardar("srs2",s);guardar("log",d);
   }
@@ -523,7 +526,7 @@ $("add").onclick=()=>{
   if(todas().some(p=>p[0].toLowerCase()===n[0].toLowerCase())){$("info").textContent="Esa palabra ya está en tu mazo.";return}
   n[4]=sentidos.filter(x=>x.significado!==n[2]).map(x=>x.significado).join(", ");
   turno++;sentidos=[];$("sentidos").textContent="";$("ctx").value="";
-  mias.push(n);guardar("mias",mias);
+  mias.push(n);guardar("mias",mias);guardar("creadas",{...leer("creadas",{}),[n[0]]:Date.now()});
   const archivo=$("e").files[0],sugerida=sugeridas[ns];
   pedido++;sugeridas=[];mostrar();
   ["a","b","c","d","e"].forEach(i=>$(i).value="");
@@ -664,9 +667,15 @@ function microfono(w,frase){
 const fondos=leer("portadas",{});
 const pintar=(id,u)=>$(id).style.setProperty("--img",`url("${u}")`);
 async function crearFondos(){
+  // Si el fondo está subido a GitHub (p-ingles.jpg…), se usa ese y carga para todos
+  await Promise.all([...document.querySelectorAll(".portada")].map(p=>new Promise(fin=>{
+    const i=new Image();i.onload=()=>{p.dataset.fijo=1;pintar(p.id,p.id+".jpg");fin()};
+    i.onerror=()=>{if(fondos[p.id])pintar(p.id,fondos[p.id]);fin()};i.src=p.id+".jpg";
+  })));
   const puente=$("purl").value.trim().replace(/\/+$/,""),b=$("refondo");
   b.hidden=!puente;if(!puente)return;
   for(const p of document.querySelectorAll(".portada")){
+    if(p.dataset.fijo)continue;
     if(fondos[p.id]){pintar(p.id,fondos[p.id]);continue}
     try{
       const r=await fetch(puente+"/?k="+encodeURIComponent($("pclave").value.trim())+"&seed="+Date.now()+"&p="+encodeURIComponent(p.dataset.idea+". Cinematic anime style, no text, no letters"));
@@ -678,7 +687,84 @@ async function crearFondos(){
   }
 }
 $("refondo").onclick=async()=>{const b=$("refondo");b.disabled=true;b.textContent="🎨 Creando…";for(const k in fondos)delete fondos[k];await crearFondos();b.disabled=false;b.textContent="🔄 Cambiar fondos"};
+$("bajar").onclick=()=>{
+  Object.entries(fondos).forEach(([id,u],n)=>setTimeout(()=>{const a=document.createElement("a");a.href=u;a.download=id+".jpg";a.click()},n*400));
+};
 crearFondos();
+
+// Cuenta y sincronización (Firebase). La configuración web es pública; las reglas protegen los datos
+const CONFIG={apiKey:"AIzaSyC17sd3C1qje08282dRz1Z9YnJZWml1ZlM",authDomain:"dreaming-859af.firebaseapp.com",projectId:"dreaming-859af",appId:"1:738925191474:web:317a614796da106dd8f72b"};
+// Combina los datos de este navegador (a) con los de la nube (b) sin perder ninguno
+function combinar(a,b){
+  const creadas={...a.creadas},quitadas={...a.quitadas};
+  for(const [o,d] of [[b.creadas,creadas],[b.quitadas,quitadas]])for(const k in o)d[k]=Math.max(d[k]||0,o[k]);
+  const viva=w=>!(quitadas[w]>(creadas[w]||0));
+  const mias=[...a.mias];(b.mias||[]).forEach(p=>{if(!mias.some(q=>q[0]===p[0]))mias.push(p)});
+  const srs2={...a.srs2};
+  for(const w in b.srs2){const x=srs2[w],y=b.srs2[w];if(!x||(y.m||0)>(x.m||0)||(!x.m&&!y.m&&(y.dia||0)>(x.dia||0)))srs2[w]=y}
+  for(const w in srs2)if(!viva(w)&&!mias.some(p=>p[0]===w&&viva(w)))delete srs2[w];
+  let log=a.log;const l=b.log||{};
+  if((l.dia||0)>(log.dia||0))log=l;else if(l.dia===log.dia){log={...log};for(const k in l)log[k]=Math.max(log[k]||0,l[k])}
+  let hablado=a.hablado;const v=b.hablado||{};
+  if((v.dia||0)>(hablado.dia||0))hablado=v;else if(v.dia===hablado.dia)hablado={...hablado,...v};
+  return{mias:mias.filter(p=>viva(p[0])),srs2,log,borradas:[...new Set([...a.borradas,...(b.borradas||[])])],hablado,creadas,quitadas,enlace:a.enlace||b.enlace||""};
+}
+const datosLocales=()=>({mias:leer("mias",[]),srs2:leer("srs2",{}),log:leer("log",{}),borradas:leer("borradas",[]),hablado:leer("hablado",{}),creadas:leer("creadas",{}),quitadas:leer("quitadas",{}),enlace:leer("enlace","")});
+const marca=t=>{let n=0;for(let i=0;i<t.length;i++)n=n*31+t.charCodeAt(i)|0;return t.length+":"+n};
+const huella=()=>marca(JSON.stringify(datosLocales())+JSON.stringify(leer("fotos",{})));
+async function iniciarNube(){
+  if(!location.protocol.startsWith("http")){$("cuenta").hidden=true;return}
+  const decir=t=>$("nube").textContent=t;
+  let A,F,auth,db,usuario=null,ocupada=false,ultima="";
+  try{
+    const ruta="https://www.gstatic.com/firebasejs/12.0.0/firebase-";
+    const [app,m1,m2]=await Promise.all([import(ruta+"app.js"),import(ruta+"auth.js"),import(ruta+"firestore.js")]);
+    A=m1;F=m2;const ap=app.initializeApp(CONFIG);auth=A.getAuth(ap);db=F.getFirestore(ap);
+  }catch(e){decir("No pude conectar con Google.");return}
+  async function sincronizar(){
+    if(!usuario||ocupada)return;
+    ocupada=true;
+    try{
+      decir("☁️ Sincronizando…");
+      const ref=F.doc(db,"users",usuario.uid,"datos","estado"),snap=await F.getDoc(ref);
+      const nube=snap.exists()?JSON.parse(snap.data().json):{},antes=datosLocales(),todo=combinar(antes,nube);
+      const fotosL=leer("fotos",{}),subidas=leer("subidas",{}),remotas={};
+      (await F.getDocs(F.collection(db,"users",usuario.uid,"fotos"))).forEach(d=>remotas[d.data().w]=d.data().u);
+      let cambio=JSON.stringify(antes)!==JSON.stringify(todo);
+      for(const w in remotas)if(!(todo.quitadas[w]>(todo.creadas[w]||0))&&fotosL[w]!==remotas[w]&&(!fotosL[w]||subidas[w]===marca(fotosL[w]))){fotosL[w]=remotas[w];subidas[w]=marca(remotas[w]);cambio=true}
+      for(const w in fotosL){
+        if(remotas[w]!==fotosL[w]&&fotosL[w].length<900000)await F.setDoc(F.doc(db,"users",usuario.uid,"fotos",encodeURIComponent(w)),{w,u:fotosL[w]});
+        subidas[w]=marca(fotosL[w]);
+      }
+      const json=JSON.stringify(todo);
+      if(!snap.exists()||snap.data().json!==json)await F.setDoc(ref,{json});
+      for(const k in todo)localStorage.setItem(k,JSON.stringify(todo[k]));
+      localStorage.setItem("fotos",JSON.stringify(fotosL));localStorage.setItem("subidas",JSON.stringify(subidas));
+      ultima=huella();
+      if(cambio){location.reload();return}
+      decir("☁️ Guardado en "+usuario.email);
+    }catch(e){decir("No se pudo sincronizar. Tu progreso sigue en este navegador.")}
+    ocupada=false;
+  }
+  A.onAuthStateChanged(auth,u=>{
+    if(u){
+      const dueno=leer("dueno","");
+      if(dueno&&dueno!==u.uid){
+        if(!confirm("Este navegador tiene datos de otra cuenta. ¿Reemplazarlos con los de "+u.email+"?")){A.signOut(auth);return}
+        ["mias","srs2","srs","log","borradas","hablado","creadas","quitadas","fotos","subidas","enlace"].forEach(k=>localStorage.removeItem(k));
+        guardar("dueno",u.uid);location.reload();return;
+      }
+      guardar("dueno",u.uid);
+    }
+    usuario=u;$("google").textContent=u?"Cerrar sesión":"Continuar con Google";
+    if(u)sincronizar();else decir("Inicia sesión para guardar tu progreso.");
+  });
+  $("google").onclick=()=>usuario?A.signOut(auth):A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>decir("No se pudo iniciar sesión ("+e.code+")."));
+  // Sube los cambios pocos segundos después de hacerlos y revisa al volver a la pestaña
+  setInterval(()=>{if(usuario&&huella()!==ultima&&!/INPUT|SELECT/.test(document.activeElement.tagName))sincronizar()},5000);
+  document.addEventListener("visibilitychange",()=>sincronizar());
+}
+iniciarNube();
 </script>
 </body>
 </html>
