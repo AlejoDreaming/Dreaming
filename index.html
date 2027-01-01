@@ -141,6 +141,16 @@ body.en-menu #menu>:nth-child(n+6){animation-delay:.1s}
 .opcion p{margin:.2rem 0}
 .opcion .en{font-size:1.4rem;font-weight:700}
 .opcion .f{font-size:.95rem}
+#barra{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-top:1.5rem}
+#barra button{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.7rem .3rem;background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:16px;box-shadow:none}
+#barra span{font-size:1.5rem}
+#barra small{font-size:.85rem}
+#barra button[aria-expanded=true]{background:#5b3fd1;color:#fff;box-shadow:0 0 16px #38e1d6aa}
+.panel{margin-top:.9rem;padding:1rem;background:var(--card);border:3px solid var(--line);border-radius:18px;animation:aparece .25s ease-out}
+.panel>*:first-child{margin-top:0}
+.panel details{margin-top:1rem}
+.panel details.fijo{margin-top:0}
+details.fijo>summary{display:none}
 </style>
 </head>
 <body>
@@ -635,7 +645,7 @@ addEventListener("hashchange",vista);vista();
 let finIntro;
 function entrada(nombre){
   const i=$("intro");clearTimeout(finIntro);i.classList.remove("activa");void i.offsetWidth;
-  i.querySelector("img").src=$("logo-menu").src;i.querySelector("b").textContent=nombre;i.classList.add("activa");
+  i.querySelector("img").src=$("logo-menu").src;i.querySelector("b").textContent=nombre;i.classList.add("activa");sonidoEntrada();
   finIntro=setTimeout(()=>i.classList.remove("activa"),1550);
 }
 $("intro").onclick=()=>$("intro").classList.remove("activa");
@@ -808,6 +818,49 @@ async function comoSeDice(){
 }
 $("traducir").onclick=comoSeDice;
 $("tes").onkeydown=e=>{if(e.key==="Enter")comoSeDice()};
+
+// Despierta el audio en el primer gesto y lo mantiene listo, para que el primer sonido no se pierda
+let despierto=false;
+function despertar(){
+  const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+  audio=audio||new A();if(audio.state!=="running")audio.resume();
+  if(despierto)return;despierto=true;
+  const o=audio.createOscillator(),g=audio.createGain();g.gain.value=.0001;o.frequency.value=30;o.connect(g).connect(audio.destination);o.start();
+}
+addEventListener("pointerdown",despertar,true);addEventListener("keydown",despertar,true);
+// Campanita suave para el menú y las pestañas
+function campana(){
+  if(!audio||audio.state!=="running")return;
+  tono(660,660,.22,.03,.012);setTimeout(()=>tono(990,990,.3,.022,.012),60);
+}
+let sobre=null;
+addEventListener("pointerover",e=>{
+  const b=e.target.closest&&e.target.closest(".portada,#barra button");
+  if(b&&b!==sobre&&e.pointerType==="mouse")campana();
+  sobre=b;
+});
+// Sonido que acompaña la entrada (1,5 s)
+function sonidoEntrada(){
+  if(!audio)return;
+  tono(110,440,.5,.05,.25);
+  [523,659,784,1047].forEach((hz,i)=>setTimeout(()=>tono(hz,hz,.4,.035,.015),250+i*110));
+  setTimeout(()=>tono(1568,1568,.45,.025,.02),1100);
+}
+// Organiza lo de abajo en tres pestañas
+const barra=el("div","",""),paneles={};barra.id="barra";
+const grupos=[["agregar","➕","Agregar",[$("a").closest("details")]],["decir","💬","¿Cómo se dice?",[$("traductor")]],["ajustes","⚙️","Ajustes",[$("inv").closest("label"),$("voz").closest("label"),$("purl").closest("details"),$("exportar").closest("details")]]];
+document.querySelector("main").append(barra);
+grupos.forEach(([id,icono,nombre,cosas])=>{
+  const b=el("button","",""),p=el("section","panel","");p.hidden=true;p.append(...cosas);paneles[id]={b,p};
+  b.append(el("span","",icono),el("small","",nombre));b.setAttribute("aria-expanded","false");
+  b.onclick=()=>{
+    const abrir=p.hidden;
+    for(const k in paneles){paneles[k].p.hidden=true;paneles[k].b.setAttribute("aria-expanded","false")}
+    if(abrir){p.hidden=false;b.setAttribute("aria-expanded","true");p.scrollIntoView({behavior:"smooth",block:"nearest"})}
+  };
+  barra.append(b);document.querySelector("main").append(p);
+});
+[$("a").closest("details"),$("traductor")].forEach(d=>{d.open=true;d.classList.add("fijo")});
 </script>
 </body>
 </html>
