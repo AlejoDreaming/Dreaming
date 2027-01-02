@@ -933,28 +933,50 @@ function luna(usar){
   if(!urlTutor()){caja().textContent="Luna necesita tu puente: ponlo en Dreaming Inglés → ⚙️ Ajustes → Imágenes con IA.";return}
   const chat=el("div","",""),entrada2=document.createElement("input");
   entrada2.placeholder="Responde en inglés y presiona Enter";entrada2.setAttribute("aria-label","Tu mensaje");
-  let ocupada=false;
-  async function turno(texto){
-    if(ocupada)return;ocupada=true;
+  let ocupada=false,mios=0,terminada=false;
+  const correcciones=[];
+  async function terminar(){
+    if(ocupada||terminada)return;ocupada=terminada=true;
+    entrada2.remove();caja().querySelectorAll(":scope>button").forEach(b=>b.remove());
+    const t=el("div","tarjeta",""),espera=el("p","f","Preparando tu resumen…");t.append(el("p","en","🏁 Resumen"),espera);chat.append(t);
+    let r={};
+    if(mios)try{r=await pedirTutor({tipo:"resumen",historia:[...historia,{role:"user",content:"Give me the summary now."}]})}catch(e){}
+    if(mia!==ronda)return;
+    espera.remove();
+    t.append(el("p","f",r.despedida||"¡Buena charla!"),el("p","f",`Enviaste ${mios} mensajes.`));
+    t.append(el("p","en","✏️ Correcciones"));
+    (correcciones.length?correcciones:["No hubo correcciones en esta charla."]).forEach(x=>t.append(el("p","f",x)));
+    (r.frases||[]).slice(0,3).forEach(x=>{
+      if(!x.en)return;
+      t.append(el("p","en",x.en),el("p","f",x.es||""),boton2("➕ A mi mazo",e=>{aMazo(x.en,x.ejemplo||"",x.es||"",x.ejemploEs||"");e.target.textContent="✅ Guardada"}));
+    });
+    t.append(boton2("🔁 Nueva charla",()=>luna()));
+    t.scrollIntoView({block:"nearest",behavior:"smooth"});
+  }
+  async function turno(texto,tema){
+    if(ocupada||terminada)return;ocupada=true;
     if(texto){historia.push({role:"user",content:texto});chat.append(el("div","burbuja yo",texto))}
+    if(texto&&!tema)mios++;
     const espera=el("p","f","Luna está escribiendo…");chat.append(espera);
     try{
       const r=await pedirTutor({tipo:"chat",historia,palabras});
       if(mia!==ronda)return;
       historia.push({role:"assistant",content:r.reply});
-      if(r.correccion&&texto)chat.append(el("p","f","✏️ "+r.correccion));
+      if(r.correccion&&texto&&!tema){correcciones.push(r.correccion)}
+      if(r.correccion&&texto&&!tema)chat.append(el("p","f","✏️ "+r.correccion));
       const b=el("div","burbuja",r.reply),es=el("p","f",r.es||"");es.hidden=true;
       b.append(es,boton2("🔊 Oír",()=>decir(r.reply)),boton2("Traducir",()=>es.hidden=!es.hidden));
       chat.append(b);
     }catch(e){
-      if(texto){historia.pop();chat.lastChild.previousSibling.remove();entrada2.value=texto}
+      if(texto){if(!tema)mios--;historia.pop();chat.lastChild.previousSibling.remove();entrada2.value=texto}
       chat.append(el("p","f","Luna no respondió. Revisa el puente y tu clave."));
     }
     espera.remove();ocupada=false;
     chat.lastChild&&chat.lastChild.scrollIntoView({block:"nearest",behavior:"smooth"});
+    if(mios>=10)terminar();
   }
   entrada2.onkeydown=e=>{const t=entrada2.value.trim();if(e.key==="Enter"&&t&&!ocupada){entrada2.value="";turno(t)}};
-  caja().append(chat,entrada2,boton2("🎲 Otro tema",()=>{if(!ocupada)turno("Let's change the topic. Propose a new one.")}));
+  caja().append(chat,entrada2,boton2("🎲 Otro tema",()=>{if(!ocupada)turno("Let's change the topic. Propose a new one.",true)}),boton2("🏁 Terminar",terminar));
   turno("");
 }
 $("t-profe").onclick=profesor;$("t-luna").onclick=()=>luna();
